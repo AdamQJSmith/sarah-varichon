@@ -122,6 +122,7 @@ section{position:relative;display:flow-root}main{overflow-x:clip}.nb{white-space
 .hero-ph::after{content:"";position:absolute;inset:0 0 auto;height:8rem;background:linear-gradient(180deg,rgba(15,11,10,.82),transparent)}
 .hero-t{position:relative;z-index:3;padding:7rem var(--pad) clamp(2.2rem,5vw,4.5rem);width:min(100%,62rem)}
 .hero h1{font-size:clamp(4.6rem,11.6vw,11.5rem);line-height:.84;margin:0 0 .22em -.03em}.hero h1 span{display:block}
+.many{font:400 clamp(1.75rem,1.2rem + 1.9vw,3rem)/1.1 var(--disp);color:var(--mango);margin:0 0 .55em}
 .hero .lead{max-width:20.5em}
 .acts{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:.3rem 1.9rem;max-width:none;margin:1.5rem 0 0}
 /* intro */

@@ -104,7 +104,12 @@ if (form) {
     e.preventDefault(); const st = $('.status', form), bad = [F.name, F.contact].filter(i => !i.value.trim()); st.textContent = '';
     if (bad.length) { bad.forEach(i => i.classList.add('bad')); st.textContent = form.dataset.need; bad[0].focus(); return; }
     const msg = text(), ig = 'https://ig.me/m/' + form.dataset.ig;
-    if (form.dataset.email) { location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent($('[name=kind]:checked + span', form).textContent)}&body=${encodeURIComponent(msg)}`; return; }
+    if (form.dataset.email) { // opens their email app with the letter written, and keeps a copy for people who use webmail
+      const to = form.dataset.email, subject = `${$('[name=kind]:checked + span', form).textContent} (${F.name.value.trim()})`, a = Object.assign(document.createElement('a'), { href: `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(msg.replace(/\n/g, '\r\n'))}` });
+      let copied = true; try { await navigator.clipboard.writeText(msg); } catch { copied = false; }
+      st.append(form.dataset[copied ? 'mailed' : 'mailedraw'] + ' ', Object.assign(document.createElement('a'), { href: 'mailto:' + to, textContent: to })); if (!copied) st.append(Object.assign(document.createElement('textarea'), { value: msg, readOnly: true }));
+      form.append(a); a.click(); a.remove(); return;
+    }
     const link = Object.assign(document.createElement('a'), { href: ig, target: '_blank', rel: 'noopener', textContent: form.dataset.open });
     try { await navigator.clipboard.writeText(msg); st.append(form.dataset.done + ' ', link); open(ig, '_blank', 'noopener'); }
     catch { const ta = Object.assign(document.createElement('textarea'), { value: msg, readOnly: true }); st.append(form.dataset.fail, ta, link); ta.select(); }
