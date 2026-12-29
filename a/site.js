@@ -15,7 +15,7 @@ const ROUTES = {
   honey:   { d: { stops: [['.a', .9, .3], ['.a', .3, .78], ['.b', .5, .45], ['.c', .5, .85]], out: .86 }, m: { stops: [['.t', 'R', .5], ['.a', .86, .3], ['.a', .2, .7], ['.c', .55, .7]], out: 'R' } },
   quote:   { loop: true, d: { stops: [[.8, .2], [.79, .44], [.91, .54], [.93, .38], [.81, .33], [.79, .6]], out: .93 }, m: { stops: [[.62, .1], [.24, .2], [.4, .29], [.6, .2], ['R', .4]], out: 'R' } },
   about:   { d: { stops: [['.t', 'R', .5]], out: .8 }, m: { stops: [['.p1', .96, .6], ['.t', 'R', .3], ['.t', 'R', .85]], out: 'R' } },
-  book:    { d: { stops: [], end: '.bow' }, m: { stops: [['.lead', 'R', .8]], end: '.bow' } },
+  book:    { d: { stops: [], end: '.thread i' }, m: { stops: [['.lead', 'R', .8]], end: '.thread i' } },
   phead:   { from: [.985, 0], d: { stops: [['.p1', .86, .12], ['.p1', .2, .3], ['.p1', .9, .55]], out: 'R' }, m: { stops: [['.t', 'R', .5], ['.p1', .9, .1], ['.p1', .16, .3], ['.p1', .92, .6]], out: 'R' } },
   themes:  { d: { stops: [['R', .74], [.6, .93]], out: 'L' }, m: { stops: [['R', .6]], out: 'R' } },
   host:    { d: { stops: [['.p1', .2, .2], ['.p1', .8, .45], ['.p1', .14, .85], ['L', .93]], out: 'L' }, m: { stops: [['.p1', .9, .16], ['.p1', .24, .5], ['.p1', .5, .97], ['.t', 'R', .12], ['.t', 'R', .7]], out: 'R' } },
@@ -44,7 +44,7 @@ function measure() {
       const x = f => b.right - B.left - (1 - f) * nw, y = f => b.bottom - B.top - (1 - f) * nh; pts = [[x(.8925), y(.935)], [x(.8862), y(1)]]; w0 = nw * .0205; grow = nh * .065;
     } else pts = [[px ?? X(R.from[0]), 0]];
     pts.push(...r.stops.map(spot));
-    if (r.end) { const b = $(r.end, sec).getBoundingClientRect(), ex = b.left - B.left + b.width / 2, ey = b.top - B.top + b.height * .4; if (!m) pts.push([(pts[0][0] + ex) / 2, ey * .42]); pts.push([ex, ey]); }
+    if (r.end) { const b = $(r.end, sec).getBoundingClientRect(), ex = b.left - B.left + b.width / 2, ey = b.top - B.top; if (!m) pts.push([(pts[0][0] + ex) / 2, ey * .42]); pts.push([ex, ey]); }
     else if (!(ph && !m)) pts.push([X(r.out), h]); else px = pts[1][0];
     if (!(ph && !m)) px = pts.at(-1)[0];
     // smooth curve through the stops, vertical where it crosses into the next section
@@ -72,16 +72,31 @@ function draw(p) {
   const [sh, bk, fr] = p.svg.children; bk.setAttribute('d', out.b); fr.setAttribute('d', out.f); sh.setAttribute('d', all[0].length > 1 ? 'M' + all[0].join('L') + 'L' + all[1].reverse().join('L') + 'Z' : '');
   p.drawn = S.length;
 }
+/* ---------- the end of the ribbon ----------
+   It slips behind the letter, comes out through a slit in the paper and ends loose across the top of the sheet. The end is free, so it stirs a little when the page moves. */
+const flap = $('.thread'); let loose = 0, since = 0, slitAt = 1e9;
+function tail() {
+  const w = flap.clientWidth, h = flap.clientHeight, W = small.matches ? 10 : 17, B = [[.52, .3], [.48, .78], [.4, .86], [.31, .5], [.22, .14], [.16, .12], [.08, .6]].map(p => [p[0] * w, p[1] * h]), S = []; let L = 0;
+  slitAt = $('i', flap).getBoundingClientRect().top + scrollY;
+  for (let s = 0; s < 2; s++) for (let j = s ? 1 : 0; j <= 50; j++) { const t = j / 50, u = 1 - t, [x, y] = [0, 1].map(c => u * u * u * B[s * 3][c] + 3 * u * u * t * B[s * 3 + 1][c] + 3 * u * t * t * B[s * 3 + 2][c] + t * t * t * B[s * 3 + 3][c]), q = S.at(-1); if (q) L += Math.hypot(x - q[0], y - q[1]); S.push([x, y, L]); }
+  const n = Math.round((calm ? 1 : 1 - (1 - loose) ** 3) * (S.length - 1)), o = { f: '', b: '' }, sh = [[], []], A = calm ? 0 : amp, at = p => p[0].toFixed(1) + ' ' + p[1].toFixed(1); let a = [], b = [], face = null;
+  const flush = () => { if (a.length > 1) o[face] += 'M' + a.join('L') + 'L' + b.reverse().join('L') + 'Z'; a = []; b = []; };
+  for (let i = 0; n > 1 && i <= n; i++) { const p = S[i], q = S[Math.min(100, i + 1)], r = S[Math.max(0, i - 1)], l = Math.hypot(q[0] - r[0], q[1] - r[1]) || 1, x = (q[0] - r[0]) / l, y = (q[1] - r[1]) / l, t = p[2] / L, c = Math.cos(t * 4.15 - .1), k = W / 2 * Math.max(.17, Math.abs(c)), f = c > 0 ? 'f' : 'b', dy = A * .7 * t * t * Math.sin(t * 5 + 1), cut = i === n ? W * .8 : 0;
+    const e = [p[0] - y * k + x * cut, p[1] + dy + x * k + y * cut], g = [p[0] + y * k, p[1] + dy - x * k]; if (face && f !== face) { a.push(at(e)); b.push(at(g)); flush(); } face = f; a.push(at(e)); b.push(at(g)); sh[0].push(at([e[0] + 2, e[1] + 4])); sh[1].push(at([g[0] + 2, g[1] + 4])); }
+  flush(); const [sl, sd, bk, fr] = $('svg', flap).children, z = W * .9;
+  sl.setAttribute('d', `M${-z} 0Q0 ${-W * .2} ${z} 0Q0 ${W * .16} ${-z} 0Z`); sl.setAttribute('transform', `translate(${at(S[0])}) rotate(30)`); bk.setAttribute('d', o.b); fr.setAttribute('d', o.f); sd.setAttribute('d', sh[0].length ? 'M' + sh[0].join('L') + 'L' + sh[1].reverse().join('L') + 'Z' : '');
+}
 const goal = () => { const max = document.documentElement.scrollHeight - innerHeight; return calm ? 1e9 : scrollY + innerHeight * (.72 + .3 * Math.min(1, scrollY / Math.max(1, max))); };
-function frame() {
+function frame(now) {
   raf = 0; const g = goal(), was = tip; if (g > tip) tip += Math.max(1, (g - tip) * .13); if (g > tip + 3 * innerHeight) tip = g - innerHeight;
   vel += -amp * .055; vel *= .93; amp += vel; if (Math.abs(amp) < .06 && Math.abs(vel) < .06) amp = vel = 0;
   const a = scrollY - 120, b = scrollY + innerHeight + 120;
   for (const p of parts) if (p.top < b && p.top + p.h > a) draw(p); else if (p.top + p.h <= a && p.drawn < p.S.length) draw(p);
-  if (tip < g - 1 || amp || vel) raf = requestAnimationFrame(frame);
+  let out = false; if (flap) { if (tip >= slitAt && loose < 1) { since ||= now; loose = Math.min(1, (now - since) / 1100); out = loose < 1; } if (slitAt < b && slitAt > a - 200) tail(); }
+  if (tip < g - 1 || amp || vel || out) raf = requestAnimationFrame(frame);
 }
 const kick = () => { raf ||= requestAnimationFrame(frame); };
-function relay() { measure(); for (const p of parts) if (p.drawn < 0) draw(p); kick(); }
+function relay() { measure(); if (flap) tail(); for (const p of parts) if (p.drawn < 0) draw(p); kick(); }
 if (svgs.length) {
   addEventListener('scroll', () => { const d = scrollY - last; last = scrollY; if (!calm) vel = Math.max(-3.2, Math.min(3.2, vel + d * .012)); kick(); }, { passive: true });
   let t; const later = () => { clearTimeout(t); t = setTimeout(relay, 90); };
